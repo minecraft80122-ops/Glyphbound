@@ -1,6 +1,6 @@
 #BlueJ class context
 comment0.target=Glyph
-comment0.text=Glyph\ -\ a\ floating\ elemental\ crystal.\ Touch\ it\ with\ the\ hero\ to\ collect\ it.
+comment0.text=Glyph\ -\ the\ floating\ glyph\ of\ a\ temple\ (blue\ /\ red\ /\ purple\ artwork).\ Touch\ it\ with\ the\ hero\ to\ collect\ it.
 comment1.params=element
 comment1.target=Glyph(Element)
 comment2.params=world

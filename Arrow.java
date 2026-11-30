@@ -46,12 +46,14 @@ public class Arrow extends Actor {
         setLocation((int) x, (int) y);
         World world = getWorld();
 
-        // 1) Did we hit an obstacle?
-        Obstacle o = (Obstacle) getOneIntersectingObject(Obstacle.class);
-        if (o != null && o.blocksArrows()) {
-            o.onArrowHit();                        // POLYMORPHISM: Target opens its gate, Wall does nothing
-            world.removeObject(this);
-            return;
+        // 1) Did we hit an obstacle? We look at ALL obstacles we touch: if we touch Water (which arrows
+        //    fly over) and a Target at the same moment, we must still notice the Target.
+        for (Obstacle o : getIntersectingObjects(Obstacle.class)) {
+            if (o.blocksArrows()) {
+                o.onArrowHit();                    // POLYMORPHISM: Target opens its gate, Wall does nothing
+                world.removeObject(this);
+                return;
+            }
         }
 
         // 2) Left the screen?

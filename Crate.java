@@ -6,14 +6,8 @@ public class Crate extends Obstacle {
     public static final int SIZE = 50;
 
     public Crate() {
-        GreenfootImage g = new GreenfootImage(SIZE, SIZE);
-        g.setColor(new Color(165, 115, 55));
-        g.fillRect(0, 0, SIZE, SIZE);
-        g.setColor(new Color(95, 60, 25));
-        g.drawRect(0, 0, SIZE - 1, SIZE - 1);
-        g.drawRect(5, 5, SIZE - 11, SIZE - 11);
-        g.drawLine(5, 5, SIZE - 6, SIZE - 6);                  // the "X" on the crate
-        g.drawLine(SIZE - 6, 5, 5, SIZE - 6);
+        GreenfootImage g = new GreenfootImage("crate_box.png");
+        g.scale(SIZE, SIZE);
         setImage(g);
     }
 
@@ -27,10 +21,10 @@ public class Crate extends Obstacle {
         setLocation(oldX + dx, oldY + dy);                     // move first, then check
 
         int half = SIZE / 2;
-        boolean outside = getX() - half < 0
-                || getX() + half >= getWorld().getWidth()
-                || getY() - half < Scenery.HORIZON
-                || getY() + half >= getWorld().getHeight();
+        boolean outside = getX() - half < 36
+                || getX() + half >= getWorld().getWidth() - 36
+                || getY() - half < Scenery.DUNGEON_TOP
+                || getY() + half >= getWorld().getHeight() - 36;
 
         if (outside || isTouching(Obstacle.class)) {           // blocked!
             setLocation(oldX, oldY);                           // undo the move

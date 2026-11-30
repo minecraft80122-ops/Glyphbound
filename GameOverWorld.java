@@ -1,6 +1,6 @@
 import greenfoot.*;
 
-/** Shown when Raden's health reaches zero. ENTER retries the battle. */
+/** Shown when the party's health reaches zero. ENTER retries the battle. */
 public class GameOverWorld extends MenuWorld {
 
     private int retryStage;
@@ -14,6 +14,11 @@ public class GameOverWorld extends MenuWorld {
         addText("PAHLAWAN GUGUR", 56, new Color(230, 60, 60), 190);
         addText("Nusantara masih membutuhkan Raden dan Dyah...", 22, Color.WHITE, 260);
         addText("Tekan ENTER untuk mencoba lagi", 26, Color.YELLOW, 340);
+    }
+
+    @Override
+    protected String musicTrack() {
+        return null;                                   // silence: the defeat sting already played
     }
 
     protected void onConfirm() {

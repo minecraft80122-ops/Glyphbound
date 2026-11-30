@@ -33,12 +33,14 @@ public class Player extends MapActor {
         MyWorld world = (MyWorld) getWorld();
 
         if (world.isDialogueOpen()) {                  // frozen while someone is talking
+            Sfx.walking(false);                        // ...so no footsteps either
             animator.setState(HeroAnimator.State.IDLE);
             setImage(animator.next(facingRight));
             return;
         }
         handleSwitch();
         boolean moving = handleMovement(world);
+        Sfx.walking(moving, true);                     // footstep loop — overworld map audio
         handleInteract(world);
 
         animator.setState(moving ? HeroAnimator.State.WALK : HeroAnimator.State.IDLE);
@@ -46,7 +48,7 @@ public class Player extends MapActor {
     }
 
     private void handleSwitch() {
-        boolean qDown = Greenfoot.isKeyDown("q");
+        boolean qDown = Controls.isDown("q");
         if (qDown && !qWasDown) {
             isRaden = !isRaden;
             animator.setArt(isRaden ? radenArt : dyahArt);
@@ -59,10 +61,10 @@ public class Player extends MapActor {
     /** @return true if the hero is walking this frame */
     private boolean handleMovement(MyWorld world) {
         double dx = 0, dy = 0;
-        if (Greenfoot.isKeyDown("left") || Greenfoot.isKeyDown("a")) dx -= 1;
-        if (Greenfoot.isKeyDown("right") || Greenfoot.isKeyDown("d")) dx += 1;
-        if (Greenfoot.isKeyDown("up") || Greenfoot.isKeyDown("w")) dy -= 1;
-        if (Greenfoot.isKeyDown("down") || Greenfoot.isKeyDown("s")) dy += 1;
+        if (Controls.isDown("left") || Controls.isDown("a")) dx -= 1;
+        if (Controls.isDown("right") || Controls.isDown("d")) dx += 1;
+        if (Controls.isDown("up") || Controls.isDown("w")) dy -= 1;
+        if (Controls.isDown("down") || Controls.isDown("s")) dy += 1;
         if (dx == 0 && dy == 0) return false;
 
         if (dx != 0 && dy != 0) {                      // diagonal: scale by 1/sqrt(2) so speed stays equal
@@ -86,7 +88,7 @@ public class Player extends MapActor {
     }
 
     private void handleInteract(MyWorld world) {
-        boolean eDown = Greenfoot.isKeyDown("e") || Greenfoot.isKeyDown("enter");
+        boolean eDown = Controls.isDown("e") || Controls.isDown("enter");
         if (eDown && !eWasDown) {
             Interactable target = world.findInteractable(mapX, mapY);
             if (target != null) {

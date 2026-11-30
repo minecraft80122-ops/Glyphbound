@@ -13,9 +13,11 @@ import java.util.*;
  * What is special in Legenda Demak:
  *   - RADEN's attack cards MARK the enemy they hit (yellow crosshair).
  *   - DYAH's attack cards on a MARKED enemy are a KOMBO: damage x2, and extra glyph charge.
- *   - Every card you play charges the GLYPH meter. When it is full, press the Glif button
- *     to solve a quick, timed puzzle (water flow / light mirror / shadow memory).
- *     Success unleashes the glyph power of this area.
+ *   - Every card you play charges the GLYPH meter (a KOMBO charges it a little extra).
+ *     When it is full, press the Glif button to solve a calm, timed puzzle (card pairs /
+ *     cube sequence / stacking blocks). Success unleashes the glyph power of this area.
+ *     The meter is meant to fill about once every 3-4 turns - tune it with the constants below.
+ *   - FINAL BATTLE (Portuguese Fort): the same rules, but the glyph power uses ALL THREE glyphs.
  *   - Bosses have a SHIELD: plain hits only chip it. KOMBO hits and glyph powers break it.
  *   - Win = every enemy dead -> heal fully, pick 1 of 3 new cards for your deck.
  *   - Lose = party HP reaches 0.
@@ -25,9 +27,13 @@ public class BattleWorld extends World {
     private static final int HAND_SIZE = 5;
     private static final int MAX_HAND = 7;
     private static final int ENERGY_PER_TURN = 3;
-    private static final int GLYPH_MAX = 6;           // cards needed to fill the glyph meter
+
+    // ---- GLYPH TUNING KNOBS: change these numbers to make the glyph faster / slower ----
+    private static final int GLYPH_MAX = 8;           // charge needed to fill the meter (was 6 = too fast)
+    private static final int CHARGE_PER_CARD = 1;     // every card you play
+    private static final int CHARGE_PER_COMBO = 1;    // EXTRA charge for a KOMBO (was +2)
     private static final int HAND_Y = 505;
-    private static final int RAISED_Y = 478;
+    private static final int RAISED_Y = 466;
 
     // The game is always in exactly one of these states. Using an enum makes the code
     // easy to read: "if (state == State.PLAYER_TURN)".
@@ -36,6 +42,9 @@ public class BattleWorld extends World {
     private int stageId;                  // used to retry this battle after a defeat
     private Element area;
     private int nextStage;
+    private boolean finalBattle;          // the Portuguese Fort fight: no reward cards, all 3 glyph powers
+    private int glyphUses = 0;            // how many glyph puzzles were started (final battle rotates them)
+    private int pulse = 0;                // animation counter for the "glyph ready" button
 
     private BattleHero raden, dyah;
     private Button endTurnButton, glyphButton;
@@ -48,6 +57,7 @@ public class BattleWorld extends World {
     private ArrayList<Card> discardPile = new ArrayList<Card>();
     private CardActor selected = null;
     private GlyphPuzzle puzzle = null;
+    private List<TouchControl> numberPad = new ArrayList<TouchControl>();   // touch buttons 1..n shown during a puzzle
 
     private State state;
     private int energy, block, turn, timer, enemyIndex;
@@ -57,19 +67,31 @@ public class BattleWorld extends World {
     private boolean dirty = true;
     private String banner = "";
 
+    public void restartBattle() {
+        Greenfoot.setWorld(new BattleWorld(stageId, area, nextStage, finalBattle));
+    }
+
     /** Quick test: right-click BattleWorld in Greenfoot > new BattleWorld(). */
     public BattleWorld() {
         this(GameState.STAGE_TIRTA_BATTLE, Element.AIR, GameState.STAGE_STORY_1);
     }
 
     public BattleWorld(int stageId, Element area, int nextStage) {
+        this(stageId, area, nextStage, false);
+    }
+
+    /** The full constructor. 'finalBattle' = true is used by the boss at the Portuguese Fort. */
+    public BattleWorld(int stageId, Element area, int nextStage, boolean finalBattle) {
         super(800, 600, 1);                // this screen is taller than the others (cards need room)
+        addObject(new SettingsButton(), 32, 32);
         this.stageId = stageId;
         this.area = area;
         this.nextStage = nextStage;
+        this.finalBattle = finalBattle;
         GameState.ensureDeck();
 
-        setPaintOrder(FloatingText.class, GlyphPuzzle.class, CardActor.class, Button.class,
+        setPaintOrder(ScreenTint.class, FloatingText.class, GlyphPuzzle.class, TouchControl.class,
+                CardPlayParticle.class, CardActor.class, Button.class,
                 GlyphBlast.class, BattleEnemy.class, BattleHero.class);
 
         buildBackground();
@@ -84,12 +106,13 @@ public class BattleWorld extends World {
         drawPile = new ArrayList<Card>(GameState.deck);
         Collections.shuffle(drawPile);
 
-        endTurnButton = new Button("End Turn", 100, 36);
-        addObject(endTurnButton, 735, 385);
-        glyphButton = new Button("Glif 0/" + GLYPH_MAX, 100, 32);
-        glyphButton.setAccent(area.getColor());
+        // The buttons sit BELOW the enemy health bars, inside the card panel (y > 375), so they never cover a boss.
+        glyphButton = new Button("Glif 0/" + GLYPH_MAX, 110, 32);
+        glyphButton.setAccent(glyphColor());
         glyphButton.setEnabled(false);
-        addObject(glyphButton, 735, 340);
+        addObject(glyphButton, 735, 398);
+        endTurnButton = new Button("End Turn", 110, 36);
+        addObject(endTurnButton, 735, 440);
 
         startPlayerTurn();
         redrawHud();
@@ -97,21 +120,18 @@ public class BattleWorld extends World {
 
     // ------------------------------------------------------------------ setup
     private void buildBackground() {
-        base = Scenery.create(area, 800, 600);                  // same scenery as the temple levels
-        base.setColor(new Color(0, 0, 20, 90));
-        base.fillRect(0, 0, 800, 600);
-        base.setColor(new Color(0, 0, 0, 120));
-        base.fillRect(0, 350, 800, 250);                        // dark band behind the cards
-        base.setColor(new Color(160, 160, 170));
-        base.drawLine(0, 350, 800, 350);
+        // One background for every fight: the ruined temple arena (images/battle_bg.png, 800x600).
+        // The picture already has its own dark card panel from y=375 down and needs no overlay.
+        base = new GreenfootImage("battle_bg.png");
     }
 
     /** Which enemies appear in each area (minions first, the boss is always last = rightmost). */
     private EnemyType[] groupFor(Element e) {
+        if (finalBattle) return new EnemyType[]{EnemyType.PRAJURIT, EnemyType.PENEMBAK, EnemyType.KAPTEN};
         switch (e) {
-            case AIR:   return new EnemyType[]{EnemyType.PRAJURIT, EnemyType.NAGA_TIRTA};
-            case SURYA: return new EnemyType[]{EnemyType.PRAJURIT, EnemyType.PENEMBAK, EnemyType.GARUDA};
-            default:    return new EnemyType[]{EnemyType.PENEMBAK, EnemyType.PENEMBAK, EnemyType.MACAN};
+            case AIR:   return new EnemyType[]{EnemyType.POCONG, EnemyType.KUNTILANAK, EnemyType.BUTO_IJO};
+            case SURYA: return new EnemyType[]{EnemyType.POCONG, EnemyType.KUNTILANAK, EnemyType.GENDERUWO};
+            default:    return new EnemyType[]{EnemyType.WAYANG, EnemyType.WAYANG, EnemyType.RANGDA};
         }
     }
 
@@ -128,6 +148,8 @@ public class BattleWorld extends World {
 
     // ------------------------------------------------------------- main loop
     public void act() {
+        Sfx.music(Sfx.MUSIC_BATTLE);
+        pulseGlyphButton();
         MouseInfo mi = Greenfoot.getMouseInfo();
         if (mi != null) {
             mouseX = mi.getX();
@@ -148,9 +170,29 @@ public class BattleWorld extends World {
         }
     }
 
+    /** While the glyph is ready, the button gently pulses so you don't forget it. */
+    private void pulseGlyphButton() {
+        if (glyphButton == null || glyphButton.getWorld() == null) return;
+        if (glyphCharge >= GLYPH_MAX && state == State.PLAYER_TURN) {
+            pulse++;
+            Color c = glyphColor();
+            boolean bright = (pulse / 10) % 2 == 0;
+            glyphButton.setAccent(bright ? new Color(255, 225, 80) : c.brighter());
+        }
+    }
+
+    /** The colour of the glyph UI: the area's colour, or gold for the final battle. */
+    private Color glyphColor() {
+        return finalBattle ? new Color(255, 215, 90) : area.getColor();
+    }
+
     private void handleClick(int mx, int my) {
         if (state == State.REWARD) {
-            pickReward(mx, my);
+            if (finalBattle) {                                  // no cards to pick: go on to the ending
+                Greenfoot.setWorld(GameState.buildStage(nextStage));
+            } else {
+                pickReward(mx, my);
+            }
             return;
         }
         if (state == State.LOST) {
@@ -201,12 +243,19 @@ public class BattleWorld extends World {
             }
             return;
         }
-        BattleEnemy hovered = null;
+        // Hover pop-up for hand cards
+        if (state == State.PLAYER_TURN) {
+            CardActor hovered = cardAt(mouseX, mouseY);
+            for (CardActor ca : hand) {
+                ca.setHovered(ca == hovered);
+            }
+        }
+        BattleEnemy hoveredEnemy = null;
         if (state == State.PLAYER_TURN && selected != null) {
-            hovered = enemyAt(mouseX, mouseY);
+            hoveredEnemy = enemyAt(mouseX, mouseY);
         }
         for (BattleEnemy e : enemies) {
-            e.setHighlight(e == hovered);
+            e.setHighlight(e == hoveredEnemy);
         }
     }
 
@@ -237,6 +286,7 @@ public class BattleWorld extends World {
         banner = "Giliranmu";
         endTurnButton.setEnabled(true);
         for (int i = 0; i < HAND_SIZE; i++) drawCard();
+        Sfx.play(Sfx.pick(Sfx.DRAW1, Sfx.DRAW2, Sfx.DRAW3));    // one "cards dealt" sound per turn
         layoutHand();
         refreshCards();
         updateGlyphButton();
@@ -335,6 +385,7 @@ public class BattleWorld extends World {
         Card c = ca.getCard();
         energy -= c.cost;
 
+        Sfx.play(Sfx.CARD);
         // The hero who owns the card plays an animation.
         if (c.block > 0) raden.guard(70);
         else if (c.owner == Card.Owner.RADEN) raden.attack();
@@ -351,21 +402,24 @@ public class BattleWorld extends World {
         }
         if (c.block > 0) {
             block += c.block;
-            spawnText("+" + c.block + " Block", 170, 150, new Color(120, 190, 255));
+            Sfx.play(Sfx.BLOCK);
+            spawnText("+" + c.block + " Block", 170, 150, new Color(130, 205, 255), 24);
         }
         if (c.heal > 0) {
             int healed = Math.min(c.heal, GameState.maxHp - GameState.hp);
             GameState.hp += healed;
-            spawnText("+" + healed + " HP", 170, 150, new Color(100, 230, 120));
+            Sfx.play(Sfx.HEAL);
+            spawnText("+" + healed + " HP", 170, 150, new Color(110, 255, 140), 24);
         }
 
         hand.remove(ca);
+        ca.playFlash();
         removeObject(ca);
         discardPile.add(c);
         selected = null;
         banner = "Giliranmu";
 
-        addGlyphCharge(1);                                      // every card charges the glyph meter
+        addGlyphCharge(CHARGE_PER_CARD);                        // every card charges the glyph meter
         for (int i = 0; i < c.draw; i++) drawCard();
 
         layoutHand();
@@ -388,7 +442,8 @@ public class BattleWorld extends World {
         if (combo) {
             e.setMarked(false);                                 // the mark is used up
             comboCount++;
-            addGlyphCharge(2);
+            addGlyphCharge(CHARGE_PER_COMBO);
+            Sfx.play(Sfx.COMBO);
             spawnText("KOMBO!", x, y - (e.isBoss() ? 120 : 90), new Color(255, 230, 60), 30);
         }
         dealDamage(e, damage, combo);
@@ -400,20 +455,25 @@ public class BattleWorld extends World {
 
     /** Damage + the floating number. 'strong' = combo / glyph (full damage to boss shields). */
     private void dealDamage(BattleEnemy e, int damage, boolean strong) {
+        Sfx.play(Sfx.HIT);
         int dealt = e.takeDamage(damage, strong);
         int shieldHit = e.getLastShieldDamage();
         int y = e.getY() - (e.isBoss() ? 105 : 60);
         if (dealt > 0) {
-            spawnText("-" + dealt, e.getX(), y, new Color(255, 90, 90));
+            spawnText("-" + dealt, e.getX(), y, strong ? new Color(255, 215, 70) : new Color(255, 95, 95), 26);
         } else if (shieldHit > 0) {
-            spawnText("-" + shieldHit + " Perisai", e.getX(), y, new Color(120, 190, 255));
+            spawnText("-" + shieldHit + " Perisai", e.getX(), y, new Color(120, 190, 255), 22);
         } else {
             spawnText("Blocked", e.getX(), y, new Color(190, 190, 190));
         }
     }
 
     private void addGlyphCharge(int amount) {
+        boolean wasReady = glyphCharge >= GLYPH_MAX;
         glyphCharge = Math.min(GLYPH_MAX, glyphCharge + amount);
+        if (!wasReady && glyphCharge >= GLYPH_MAX) {
+            Sfx.play(Sfx.GLYPH_READY);                          // ding! the glyph is ready
+        }
     }
 
     private void updateGlyphButton() {
@@ -430,12 +490,17 @@ public class BattleWorld extends World {
     private void startPuzzle() {
         deselect();
         state = State.PUZZLE;
-        switch (area) {
-            case AIR:   puzzle = new WaterFlowPuzzle();     break;
-            case SURYA: puzzle = new LightMirrorPuzzle();   break;
-            default:    puzzle = new ShadowMemoryPuzzle();  break;
+        Sfx.play(Sfx.CLICK);
+        // In the final battle the puzzles take turns (card pairs -> cubes -> blocks -> ...).
+        Element kind = finalBattle ? Element.values()[glyphUses % 3] : area;
+        glyphUses++;
+        switch (kind) {
+            case AIR:   puzzle = new CardMatchPuzzle();       break;
+            case SURYA: puzzle = new CubeSequencePuzzle();    break;
+            default:    puzzle = new StackBlocksPuzzle();     break;
         }
         addObject(puzzle, 400, 100);
+        numberPad = TouchHud.addNumberPad(this, puzzle.touchKeys());   // touch: number buttons under the puzzle panel
         banner = "";
         glyphButton.setEnabled(false);
         dirty = true;
@@ -445,6 +510,8 @@ public class BattleWorld extends World {
     public void puzzleFinished(boolean success) {
         removeObject(puzzle);
         puzzle = null;
+        for (TouchControl b : numberPad) removeObject(b);
+        numberPad.clear();
         state = State.PLAYER_TURN;
         banner = "Giliranmu";
         if (success) {
@@ -463,10 +530,31 @@ public class BattleWorld extends World {
 
     /** The reward for solving the puzzle: a power that depends on the area's element. */
     private void unleashGlyph() {
-        addObject(new GlyphBlast(area.getColor()), 400, 260);
+        Sfx.play(Sfx.GLYPH_POWER);
+        Sfx.play(Sfx.COMBO);
+        Color gc = glyphColor();
+        addObject(new GlyphBlast(gc), 400, 260);
+        // Strong elemental screen tint: 15 frames to fade
+        addObject(new ScreenTint(gc, 170, 11), 400, 260);
         ArrayList<BattleEnemy> alive = new ArrayList<BattleEnemy>();
         for (BattleEnemy e : enemies) {
             if (!e.isDead()) alive.add(e);
+        }
+        if (finalBattle) {                                      // all three glyphs at once!
+            Sfx.play(Sfx.HEAL);
+            Element[] all = Element.values();
+            for (int i = 0; i < Math.min(3, all.length); i++) {
+                addObject(new GlyphBlast(all[i].getColor()), 260 + i * 140, 240);
+            }
+            int healed = Math.min(10, GameState.maxHp - GameState.hp);
+            GameState.hp += healed;
+            block += 8;
+            spawnText("Tiga Glif bersatu! +" + healed + " HP, +8 Block", 400, 190, glyphColor(), 26);
+            for (BattleEnemy e : alive) {
+                dealDamage(e, 12, true);
+                if (!e.isDead()) e.stun();
+            }
+            return;
         }
         switch (area) {
             case AIR: {                                         // water heals and protects
@@ -491,11 +579,6 @@ public class BattleWorld extends World {
         }
     }
 
-    /** Called by GlyphPuzzle (kept so the puzzle classes work in this world). */
-    public Element getArea() {
-        return area;
-    }
-
     // ---------------------------------------------------------- damage & end
     /** Called by enemies when they attack the party. Block absorbs damage first. */
     public void damagePlayer(int damage) {
@@ -505,6 +588,7 @@ public class BattleWorld extends World {
         GameState.hp = Math.max(0, GameState.hp - dealt);
 
         if (dealt > 0) {
+            Sfx.play(Sfx.pick(Sfx.HURT, Sfx.HURT_2));
             raden.hurt();
             dyah.hurt();
             spawnText("-" + dealt, 170, 150, new Color(255, 90, 90));
@@ -527,11 +611,19 @@ public class BattleWorld extends World {
 
     private void win() {
         state = State.REWARD;
+        Sfx.play(Sfx.WIN);
         discardHand();
         removeObject(endTurnButton);
         removeObject(glyphButton);
-        GameState.addGlyph(area);                               // the glyph is yours!
         GameState.hp = GameState.maxHp;                         // the party rests
+        if (finalBattle) {                                      // nothing more to collect: the story ends
+            banner = "";
+            dirty = true;
+            return;
+        }
+        GameState.addGlyph(area);                               // the glyph is yours!
+        Sfx.play(Sfx.GLYPH_READY);
+        addObject(new GlyphBlast(area.getColor()), 400, 260);
 
         ArrayList<Card> choices = Card.rewardChoices();
         int[] xs = {250, 400, 550};
@@ -556,6 +648,8 @@ public class BattleWorld extends World {
 
     private void lose() {
         state = State.LOST;
+        Sfx.play(Sfx.LOSE);
+        Sfx.stopMusic();
         discardHand();
         removeObject(endTurnButton);
         removeObject(glyphButton);
@@ -593,16 +687,21 @@ public class BattleWorld extends World {
         Gfx.text(bg, "Tarik " + drawPile.size() + "     Buang " + discardPile.size(), 14, new Color(200, 200, 210), 400, 580);
 
         // glyph charge bar (top left) + combo counter
-        Gfx.text(bg, area.getDisplayName(), 14, area.getColor(), 80, 8);
-        Gfx.bar(bg, 20, 26, 120, 10, glyphCharge, GLYPH_MAX, area.getColor());
-        Gfx.text(bg, "Kombo: " + comboCount, 14, new Color(255, 230, 100), 80, 42);
+        String glyphName = finalBattle ? "Tiga Glif" : area.getDisplayName();
+        Gfx.text(bg, glyphName, 14, glyphColor(), 110, 8);
+        Gfx.bar(bg, 50, 26, 120, 10, glyphCharge, GLYPH_MAX, glyphColor());
+        Gfx.text(bg, "Kombo: " + comboCount, 14, new Color(255, 230, 100), 110, 42);
 
         Gfx.text(bg, banner, 26, Color.WHITE, 400, 15);
         if (state == State.PLAYER_TURN) {
             Gfx.text(bg, "Raden menandai, Dyah menembak = KOMBO x2", 13, new Color(255, 230, 120, 200), 400, 44);
         }
 
-        if (state == State.REWARD) {
+        if (state == State.REWARD && finalBattle) {
+            Gfx.text(bg, "SEGEL PECAH!", 46, new Color(255, 220, 60), 400, 90);
+            Gfx.text(bg, "Sang Kapten tumbang. Benteng Portugis bebas!", 20, Color.WHITE, 400, 150);
+            Gfx.text(bg, "Klik untuk melanjutkan", 20, new Color(200, 200, 210), 400, 190);
+        } else if (state == State.REWARD) {
             Gfx.text(bg, "KEMENANGAN!", 46, new Color(255, 220, 60), 400, 90);
             Gfx.text(bg, area.getDisplayName() + " menjadi milikmu! HP pulih sepenuhnya.", 20, Color.WHITE, 400, 150);
             Gfx.text(bg, "Pilih satu kartu untuk dek-mu", 22, new Color(200, 200, 210), 400, 190);

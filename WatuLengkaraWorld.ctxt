@@ -1,10 +1,16 @@
 #BlueJ class context
 comment0.target=WatuLengkaraWorld
-comment0.text=\r\n\ Level\ 3\:\ Gua\ Watu\ Lengkara\ (the\ shadow\ cave).\r\n\ Hardest\ layout\:\ crate,\ barricade,\ then\ TWO\ pools\ with\ two\ targets\ and\ two\ gates.\r\n
+comment0.text=\r\n\ Level\ 3\:\ Gua\ Watu\ Lengkara\ -\ Push\ all\ crates\ onto\ pressure\ plates,\ then\ pull\ the\ lever.\r\n
 comment1.params=nextStage
 comment1.target=WatuLengkaraWorld(int)
 comment2.params=
-comment2.target=java.lang.String\ getAreaTitle()
-comment3.params=
-comment3.target=void\ buildLevel()
-numComments=4
+comment2.target=void\ buildLevel()
+comment3.params=plate
+comment3.target=void\ onPlateChanged(PressurePlate)
+comment4.params=lever
+comment4.target=void\ onLeverToggled(Lever)
+comment5.params=
+comment5.target=boolean\ allPlatesPressed()
+comment6.params=
+comment6.target=void\ updateGates()
+numComments=7

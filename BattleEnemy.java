@@ -27,6 +27,7 @@ public class BattleEnemy extends Actor {
     private int homeX = -1;
     private boolean highlight = false;
     private boolean dirty = true;
+    private final GreenfootImage body;      // the enemy picture, built ONCE (it never changes)
 
     public BattleEnemy(EnemyType type, int startIndex) {
         this.type = type;
@@ -35,6 +36,7 @@ public class BattleEnemy extends Actor {
         this.hp = type.maxHp;
         this.shield = type.shield;
         this.patternIndex = startIndex;
+        this.body = buildBody();
         redraw();
     }
 
@@ -115,12 +117,13 @@ public class BattleEnemy extends Actor {
             if (shield <= 0) {
                 shield = 0;
                 stunned = true;                              // a broken shield leaves the boss dazed
+                Sfx.play(Sfx.SHIELD_BREAK);
                 ((BattleWorld) getWorld()).spawnText("PERISAI HANCUR!", getX(), getY() - 100, new Color(255, 230, 80), 28);
             }
         }
 
         hp -= remaining;                                     // layer 3: health
-        if (remaining > 0) flash = 8;
+        if (remaining > 0) flash = 14;
         if (hp <= 0 && dying == 0) dying = 20;
         dirty = true;
         return remaining;
@@ -212,23 +215,35 @@ public class BattleEnemy extends Actor {
         setImage(img);
     }
 
-    /** Draw the enemy picture (the code-drawn sprites from Sprites.java, enlarged). */
-    private void drawBody(GreenfootImage img) {
+    /** Build the enemy picture once: the code-drawn sprite from Sprites.java, enlarged. */
+    private GreenfootImage buildBody() {
         GreenfootImage sprite;
-        double scale;
+        double scale = 1.0;
         switch (type) {
-            case PRAJURIT:   sprite = Sprites.soldier();   scale = 1.7; break;
-            case PENEMBAK:   sprite = Sprites.musketeer(); scale = 1.7; break;
+            case POCONG:     return new GreenfootImage("enemies/pocong.png");
+            case KUNTILANAK: return new GreenfootImage("enemies/kuntilanak.png");
+            case WAYANG:     return new GreenfootImage("enemies/wayang.png");
+            case BUTO_IJO:   return new GreenfootImage("enemies/buto_ijo.png");
+            case GENDERUWO:  return new GreenfootImage("enemies/genderuwo.png");
+            case RANGDA:     return new GreenfootImage("enemies/rangda.png");
+            case KAPTEN:     return new GreenfootImage("enemies/kapten.png");
+            case PRAJURIT:   return new GreenfootImage("enemies/prajurit.png");
+            case PENEMBAK:   return new GreenfootImage("enemies/penembak.png");
             case NAGA_TIRTA: sprite = Sprites.naga();      scale = 1.4; break;
             case GARUDA:     sprite = Sprites.garuda();    scale = 1.45; break;
             default:         sprite = Sprites.macan();     scale = 1.55; break;
         }
-        int w = (int) (sprite.getWidth() * scale);
-        int h = (int) (sprite.getHeight() * scale);
-        sprite.scale(w, h);
+        sprite.scale((int) (sprite.getWidth() * scale), (int) (sprite.getHeight() * scale));
+        return sprite;
+    }
+
+    /** Draw the (cached) enemy picture onto the enemy's image. */
+    private void drawBody(GreenfootImage img) {
+        int w = body.getWidth();
+        int h = body.getHeight();
         int x = (W - w) / 2;
         int y = 32 + (H - 32 - 50 - h) / 2;                 // centred between the intent text and the bars
-        img.drawImage(sprite, x, y);
+        img.drawImage(body, x, y);
 
         if (flash > 0) {                                     // red "I was hit" flash over the body
             img.setColor(new Color(255, 60, 60, 110));

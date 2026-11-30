@@ -1,10 +1,12 @@
 #BlueJ class context
 comment0.target=SuryaKenconoWorld
-comment0.text=\r\n\ Level\ 2\:\ Menara\ Surya\ Kencana\ (the\ sun\ tower).\r\n\ New\ twist\:\ a\ heavy\ crate\ plugs\ the\ first\ doorway\ and\ must\ be\ pushed\ out\ of\ the\ way\ by\ Raden.\r\n
+comment0.text=\r\n\ Level\ 2\:\ Menara\ Surya\ Kencana\ (Sun\ Tower)\r\n\ Genshin-style\ lever\ maze.\r\n\ Raden\ must\ cut\ the\ wooden\ barricade\ at\ the\ entrance;\ Dyah\ must\ open\ the\ ARROW\ SEAL\ at\ the\ end.\r\n
 comment1.params=nextStage
 comment1.target=SuryaKenconoWorld(int)
 comment2.params=
-comment2.target=java.lang.String\ getAreaTitle()
-comment3.params=
-comment3.target=void\ buildLevel()
-numComments=4
+comment2.target=void\ buildLevel()
+comment3.params=lever
+comment3.target=void\ onLeverToggled(Lever)
+comment4.params=
+comment4.target=void\ applyLeverLogic()
+numComments=5

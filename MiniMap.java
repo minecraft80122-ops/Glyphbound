@@ -8,8 +8,8 @@ public class MiniMap extends Actor {
     private GreenfootImage base;            // the shrunken map with a border (made once)
     private int tick = 0;
 
-    public MiniMap() {
-        base = new GreenfootImage("Designer.png");
+    public MiniMap(MapArea area) {
+        base = new GreenfootImage(area.imageFile);
         base.scale(W, H);
         base.setColor(new Color(220, 180, 80));
         base.drawRect(0, 0, W - 1, H - 1);

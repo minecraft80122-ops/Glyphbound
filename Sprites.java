@@ -73,4 +73,25 @@ public class Sprites {
         for (int x = 20; x < 66; x += 12) { g.drawLine(x, 20, x + 4, 40); }
         return g;
     }
+
+    /** Kapten Armada (final boss): red cape, navy coat with gold trim, big feathered hat, sword. */
+    public static GreenfootImage captain() {
+        GreenfootImage g = new GreenfootImage(76, 90);
+        g.setColor(new Color(130, 30, 40));                                                       // cape behind the body
+        g.fillPolygon(new int[]{16, 60, 70, 6}, new int[]{34, 34, 84, 84}, 4);
+        g.setColor(new Color(40, 35, 40));    g.fillRect(24, 70, 10, 18); g.fillRect(40, 70, 10, 18);   // boots
+        g.setColor(new Color(35, 50, 100));   g.fillRect(20, 34, 36, 40);                         // navy coat
+        g.setColor(new Color(225, 185, 70));                                                      // gold trim + buttons
+        g.fillRect(36, 34, 4, 40); g.fillRect(20, 34, 36, 4);
+        for (int y = 42; y < 70; y += 9) g.fillOval(41, y, 5, 5);
+        g.setColor(new Color(235, 185, 140)); g.fillOval(27, 14, 22, 22);                         // head
+        g.setColor(new Color(60, 40, 30));    g.fillRect(31, 28, 14, 4);                          // moustache
+        g.setColor(new Color(40, 30, 35));    g.fillRect(18, 17, 40, 5); g.fillRect(24, 6, 28, 13);  // hat
+        g.setColor(new Color(225, 185, 70));  g.fillRect(24, 15, 28, 3);                          // hat band
+        g.setColor(new Color(230, 230, 235)); g.fillPolygon(new int[]{50, 62, 58}, new int[]{8, 0, 14}, 3);  // feather
+        g.setColor(new Color(200, 205, 215));                                                     // sword
+        for (int i = 0; i < 3; i++) g.drawLine(60 + i, 30, 72 + i, 70);
+        g.setColor(new Color(225, 185, 70));  g.fillRect(56, 44, 16, 4);                          // sword guard
+        return g;
+    }
 }

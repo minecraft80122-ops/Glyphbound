@@ -4,21 +4,15 @@ import greenfoot.*;
 public class Gate extends Obstacle {
 
     public Gate(int w, int h, Color wallColor) {
-        GreenfootImage g = new GreenfootImage(w, h);
-        g.setColor(wallColor.darker());
-        g.fillRect(0, 0, w, h);
-        g.setColor(new Color(220, 180, 70));                   // golden bars
-        for (int y = 6; y < h; y += 14) {
-            g.fillRect(2, y, w - 4, 4);
-        }
-        g.setColor(new Color(255, 80, 60));                    // red "locked" light
-        g.fillOval(w / 2 - 5, h / 2 - 5, 10, 10);
+        GreenfootImage g = new GreenfootImage("door_big.png");
+        g.scale(w, h);
         setImage(g);
     }
 
     /** Open the gate: show a message and remove myself. */
     public void open() {
         World world = getWorld();
+        Sfx.play(Sfx.GATE);
         world.addObject(new FloatingText("Gerbang terbuka!", 22, new Color(255, 230, 120)), getX(), getY() - 30);
         world.removeObject(this);
     }

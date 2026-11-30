@@ -1,6 +1,6 @@
 #BlueJ class context
 comment0.target=TitleWorld
-comment0.text=The\ title\ screen,\ drawn\ over\ a\ darkened\ picture\ of\ the\ world\ map.
+comment0.text=\r\n\ The\ title\ screen.\ The\ whole\ screen\ (logo,\ controls\ box\ and\ "Tekan\ ENTER\ untuk\ Mulai")\r\n\ is\ one\ finished\ picture\:\ images/title.png.\ Pressing\ ENTER\ starts\ the\ intro\ cutscene.\r\n
 comment1.params=
 comment1.target=TitleWorld()
 comment2.params=

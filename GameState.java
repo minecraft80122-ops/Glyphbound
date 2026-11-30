@@ -6,13 +6,26 @@ import java.util.List;
  * GameState - data shared by the WHOLE game (all static, so no "new GameState()").
  *
  * Game flow:
- *   Title -> Prolog story -> OVERWORLD (MyWorld) --enter a domain gate-->
+ *   Title -> Intro cutscene (8 scenes: text 5s + picture 3s) -> OVERWORLD (MyWorld) --enter a domain gate-->
  *        temple puzzle level -> boss battle -> short story page -> back to OVERWORLD
- *   After all 3 glyphs are collected the Southern Port gate opens.
+ *   The overworld is made of 5 maps (see MapArea). After all 3 glyphs are collected the Portuguese fort opens.
  *
  * buildStage() is a FACTORY METHOD: give it a stage number, get the right World object.
  */
 public class GameState {
+
+    /**
+     * Developer tools switch. true = the C / V collision-box overlay (CollisionDebug) works
+     * in the map and temples (kept ON on purpose by the team). false = hide it from players.
+     */
+    public static final boolean DEV_TOOLS = true;
+
+    /**
+     * Touch controls switch. true = on-screen buttons (walk pad, action buttons, puzzle number pad)
+     * and "tap the screen to continue" on story screens. The keyboard keeps working either way.
+     * Set it to false if you only want keyboard + mouse on a PC.
+     */
+    public static final boolean TOUCH_CONTROLS = false;
 
     public static final int WIDTH = 800;
     public static final int HEIGHT = 500;
@@ -31,16 +44,19 @@ public class GameState {
     public static final int STAGE_ENDING = 10;
     public static final int STAGE_OVERWORLD = 11;
     public static final int STAGE_STORY_3 = 12;
+    public static final int STAGE_FINAL_BATTLE = 13;    // Portuguese fort boss (north map)
 
     // ---- card battle data: the party's health and the deck (survive between fights) ----
-    public static int maxHp = 60;
-    public static int hp = 60;
+    // Party HP. Raised from 60 to 72 when the glyph meter was slowed down (see CATATAN_PERUBAHAN.md):
+    // the glyph used to heal/shield you every ~2 turns, so without it the party needs a bit more buffer.
+    public static int maxHp = 72;
+    public static int hp = 72;
     public static ArrayList<Card> deck = new ArrayList<Card>();
 
     /** Start a new game: full health and the starting deck. */
     public static void resetCards() {
-        maxHp = 60;
-        hp = 60;
+        maxHp = 72;
+        hp = 72;
         deck.clear();
         for (int i = 0; i < 3; i++) deck.add(Card.tebas());
         for (int i = 0; i < 3; i++) deck.add(Card.tangkis());
@@ -58,13 +74,18 @@ public class GameState {
     // ---- collected glyphs ----
     private static List<Element> glyphs = new ArrayList<Element>();
 
-    // ---- where the hero reappears on the overworld map (in MAP pixels) ----
+    // ---- where the hero reappears on the overworld: WHICH map and where on it (in MAP pixels) ----
+    private static MapArea returnArea = MapArea.TOWN;
     private static double returnX = 771;
     private static double returnY = 440;
+
+    /** The Portuguese fort (final fight) only opens when this many glyphs are collected. */
+    public static final int GLYPHS_FOR_PORT = 3;
 
     public static void reset() {
         resetCards();
         glyphs.clear();
+        returnArea = MapArea.TOWN;
         returnX = 771;
         returnY = 440;
     }
@@ -81,10 +102,13 @@ public class GameState {
         return glyphs.size();
     }
 
-    public static void setReturnPoint(double x, double y) {
+    public static void setReturnPoint(MapArea area, double x, double y) {
+        returnArea = area;
         returnX = x;
         returnY = y;
     }
+
+    public static MapArea getReturnArea() { return returnArea; }
 
     public static double getReturnX() { return returnX; }
 
@@ -93,20 +117,11 @@ public class GameState {
     public static World buildStage(int stage) {
         switch (stage) {
             case STAGE_INTRO:
-                return new StoryWorld("PROLOG", new String[]{
-                    "Sekitar tahun 1512, Portugis merebut Malaka",
-                    "dan mulai mengincar seluruh Nusantara.",
-                    "",
-                    "Kini kapal-kapal mereka menguasai Pelabuhan Selatan Demak,",
-                    "dan gerbangnya disegel dengan sihir.",
-                    "",
-                    "Raden Kalifatullah dan adiknya Dyah Sekar diutus",
-                    "mencari tiga Glif Elemen di candi-candi kuno",
-                    "untuk mematahkan segel itu."
-                }, STAGE_OVERWORLD);
+                // The opening cutscene (text + picture for 8 scenes), then straight to the map.
+                return new IntroWorld(STAGE_OVERWORLD);
 
             case STAGE_OVERWORLD:
-                return new MyWorld();
+                return new MyWorld();          // appears on the map (and spot) we last left
 
             case STAGE_TIRTA_EXPLORE:
                 return new TirtaAmertaWorld(STAGE_TIRTA_BATTLE);
@@ -114,7 +129,7 @@ public class GameState {
                 return new BattleWorld(STAGE_TIRTA_BATTLE, Element.AIR, STAGE_STORY_1);
             case STAGE_STORY_1:
                 return new StoryWorld("GLIF AIR DIDAPAT", new String[]{
-                    "Sang Naga Tirta telah ditaklukkan,",
+                    "Buto Ijo telah ditaklukkan,",
                     "dan Glif Air bersinar di tangan Raden.",
                     "",
                     "Kembalilah ke Pusat Kota dan carilah",
@@ -127,7 +142,7 @@ public class GameState {
                 return new BattleWorld(STAGE_SURYA_BATTLE, Element.SURYA, STAGE_STORY_2);
             case STAGE_STORY_2:
                 return new StoryWorld("GLIF SURYA DIDAPAT", new String[]{
-                    "Garuda Surya jatuh, dan Menara Surya Kencana kembali terang.",
+                    "Genderuwo jatuh, dan Menara Surya Kencana kembali terang.",
                     "",
                     "Cahaya Glif menghangatkan tangan Dyah.",
                     "Kembalilah ke peta dan teruskan perjalanan."
@@ -139,25 +154,21 @@ public class GameState {
                 return new BattleWorld(STAGE_WATU_BATTLE, Element.BAYANGAN, STAGE_STORY_3);
             case STAGE_STORY_3:
                 return new StoryWorld("GLIF BAYANGAN DIDAPAT", new String[]{
-                    "Macan Bayangan lenyap menjadi kabut,",
+                    "Rangda lenyap menjadi kabut,",
                     "meninggalkan Glif yang berdenyut gelap.",
                     "",
                     "Tiga Glif sudah lengkap?",
-                    "Segel di Pelabuhan Selatan menunggu."
+                    "Segel di Benteng Portugis (jalan utara) menunggu."
                 }, STAGE_OVERWORLD);
 
+            case STAGE_FINAL_BATTLE:
+                // The Portuguese fort: the last fight. Area is only used for the palette; the
+                // 'true' switches on the final-battle rules (see BattleWorld).
+                return new BattleWorld(STAGE_FINAL_BATTLE, Element.AIR, STAGE_ENDING, true);
+
             case STAGE_ENDING:
-                // TODO (your next big feature): add a FINAL BOSS BATTLE here, before the ending.
-                return new StoryWorld("KEMENANGAN", new String[]{
-                    "Tiga Glif bersatu: Air, Surya, dan Bayangan.",
-                    "Segel Pelabuhan Selatan pecah,",
-                    "dan kapal-kapal Portugis mundur ke lautan.",
-                    "",
-                    "Raden Kalifatullah dan Dyah Sekar dikenang",
-                    "sebagai pelindung Nusantara.",
-                    "",
-                    "TAMAT (demo) - terima kasih sudah bermain!"
-                }, STAGE_TITLE);
+                // The finale: two story pictures, then the credits (see EndingWorld).
+                return new EndingWorld();
 
             default:
                 return new TitleWorld();

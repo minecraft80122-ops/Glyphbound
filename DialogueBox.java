@@ -34,10 +34,17 @@ public class DialogueBox extends Actor {
             if (tick % 2 == 0) {
                 shown++;
                 redraw();
+                // 8-bit voice: a blip on every 2nd visible letter (spaces and punctuation stay silent)
+                char letter = full.charAt(shown - 1);
+                if (Character.isLetterOrDigit(letter) && shown % 2 == 0) {
+                    Sfx.talk(speaker);
+                }
             }
         }
 
-        boolean down = Greenfoot.isKeyDown("e") || Greenfoot.isKeyDown("enter") || Greenfoot.isKeyDown("space");
+        // E / ENTER / SPACE, or (touch) tapping the dialogue box itself
+        boolean down = Controls.isDown("e") || Controls.isDown("enter") || Controls.isDown("space")
+                || Greenfoot.mousePressed(this);
         if (down && !keyWasDown && age > 6) {              // a fresh key PRESS
             if (shown < full.length()) {
                 shown = full.length();                     // first press: finish the line

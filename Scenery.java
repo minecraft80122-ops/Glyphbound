@@ -18,15 +18,58 @@ import java.util.Random;
  */
 public class Scenery {
 
-    // The "horizon": everything above this y is backdrop, below it is walkable floor.
+    // The "horizon": everything above this y is backdrop, below it is walkable floor (used by BattleWorld).
     public static final int HORIZON = 120;
+    // Top border of the top-down puzzle maps (used by ExplorationWorld).
+    public static final int DUNGEON_TOP = 42;
 
     /** Build the complete background image for an area. */
     public static GreenfootImage create(Element area, int w, int h) {
+        String file;
+        switch (area) {
+            case AIR:      file = "puzzle_blue.png"; break;
+            case SURYA:    file = "puzzle_yellow.png"; break;
+            default:       file = "puzzle_purple.png"; break;
+        }
+        GreenfootImage img = new GreenfootImage(file);
+        if (img.getWidth() != w || img.getHeight() != h) {
+            img.scale(w, h);
+        }
+        return img;
+    }
+
+    /** Background of the FINAL battle: a Portuguese harbour at dusk (sea, ships, wooden dock). */
+    public static GreenfootImage createPort(int w, int h) {
         GreenfootImage img = new GreenfootImage(w, h);
-        paintSky(img, area, w);
-        paintBackdrop(img, area, w);
-        paintFloor(img, area, w, h);
+        Color top = new Color(60, 25, 55), bottom = new Color(240, 120, 70);
+        for (int y = 0; y < HORIZON; y++) {                                   // dusk sky
+            img.setColor(blend(top, bottom, (double) y / HORIZON));
+            img.drawLine(0, y, w, y);
+        }
+        img.setColor(new Color(255, 220, 150, 70));                           // low sun
+        for (int r = 60; r >= 20; r -= 10) img.fillOval(560 - r, 112 - r, r * 2, r * 2);
+        img.setColor(new Color(25, 40, 80));                                  // the sea
+        img.fillRect(0, 78, w, HORIZON - 78);
+        for (int i = 0; i < 2; i++) {                                         // two ship silhouettes
+            int sx = 120 + i * 360;
+            img.setColor(new Color(20, 15, 30));
+            img.fillPolygon(new int[]{sx, sx + 120, sx + 100, sx + 18}, new int[]{86, 86, 108, 108}, 4);   // hull
+            img.fillRect(sx + 58, 20, 4, 66);                                                              // mast
+            img.setColor(new Color(235, 225, 200));
+            img.fillPolygon(new int[]{sx + 62, sx + 104, sx + 62}, new int[]{26, 60, 70}, 3);              // sail
+            img.setColor(new Color(190, 40, 45));
+            img.fillRect(sx + 60, 14, 14, 8);                                                              // flag
+        }
+        Color plank = new Color(98, 72, 52);                                  // wooden dock floor
+        img.setColor(plank);
+        img.fillRect(0, HORIZON, w, h - HORIZON);
+        img.setColor(plank.darker());
+        for (int y = HORIZON; y < h; y += 30) img.drawLine(0, y, w, y);
+        for (int y = HORIZON, row = 0; y < h; y += 30, row++) {
+            for (int x = (row % 2) * 45; x < w; x += 90) img.drawLine(x, y, x, y + 30);
+        }
+        img.setColor(new Color(0, 0, 0, 90));
+        img.fillRect(0, HORIZON, w, 4);
         return img;
     }
 

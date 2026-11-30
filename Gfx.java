@@ -13,6 +13,20 @@ public class Gfx {
         target.drawImage(t, centerX - t.getWidth() / 2, top);
     }
 
+    /**
+     * Like text(), but if the text is wider than maxWidth the font is made smaller until it fits.
+     * (Used for card descriptions, so a long line is never cut off at the card's edge.)
+     */
+    public static void fitText(GreenfootImage target, String s, int size, Color c, int centerX, int top, int maxWidth) {
+        if (s == null || s.length() == 0) return;
+        GreenfootImage t = new GreenfootImage(s, size, c, new Color(0, 0, 0, 0));
+        while (t.getWidth() > maxWidth && size > 7) {
+            size--;
+            t = new GreenfootImage(s, size, c, new Color(0, 0, 0, 0));
+        }
+        target.drawImage(t, centerX - t.getWidth() / 2, top);
+    }
+
     /** Draw a simple horizontal bar (health, shield, glyph charge...). */
     public static void bar(GreenfootImage target, int x, int y, int w, int h, int value, int max, Color fill) {
         target.setColor(new Color(30, 30, 30));

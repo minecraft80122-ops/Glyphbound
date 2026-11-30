@@ -1,8 +1,9 @@
 import greenfoot.*;
 
 /**
- * DomainGate - a glowing doorway on the map. Walk close and press E to enter a domain
- * (temple level). Also used for the Southern Port, which needs all 3 glyphs.
+ * DomainGate - a glowing doorway on the map. Walk close and press E (or ENTER) to enter a domain
+ * (temple level). Also used for the Portuguese fort (element == null, red glow), which needs all 3 glyphs
+ * and starts the final fight.
  *
  * Another class that implements Interactable, completely different from Npc.
  */
@@ -52,13 +53,13 @@ public class DomainGate extends MapActor implements Interactable {
         if (element != null && GameState.hasGlyph(element)) {
             return name + " (selesai)";
         }
-        return "E: masuk " + name;
+        return (element == null ? "E: lawan " : "E: masuk ") + name;
     }
 
     public void interact(MyWorld world) {
         if (requiredGlyphs > GameState.glyphCount()) {
-            world.openDialogue("Segel Sihir", new String[]{
-                "Gerbang ini disegel kuat. Kumpulkan Glif lebih dulu (" + GameState.glyphCount() + "/" + requiredGlyphs + ")."
+            world.openDialogue("Benteng Portugis", new String[]{
+                "Kamu masih terlalu lemah untuk melawan para penjajah, kumpulkan semua Glyph dan kembalilah kesini"
             });
             return;
         }
@@ -66,8 +67,8 @@ public class DomainGate extends MapActor implements Interactable {
             world.openDialogue(name, new String[]{"Glif dari tempat ini sudah kamu ambil."});
             return;
         }
-        // Remember where to put the hero when they come back (a bit below the gate).
-        GameState.setReturnPoint(mapX, mapY + 40);
+        // Remember WHICH map and where to put the hero when they come back (a bit below the gate).
+        GameState.setReturnPoint(world.getArea(), mapX, mapY + 36);
         Greenfoot.setWorld(GameState.buildStage(stageId));
     }
 }

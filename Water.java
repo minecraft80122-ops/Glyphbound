@@ -8,9 +8,9 @@ public class Water extends Obstacle {
 
     public Water(int w, int h) {
         GreenfootImage g = new GreenfootImage(w, h);
-        g.setColor(new Color(35, 105, 190));
+        g.setColor(new Color(35, 105, 190, 45));
         g.fillRect(0, 0, w, h);
-        g.setColor(new Color(120, 190, 240, 160));            // light ripple lines
+        g.setColor(new Color(140, 210, 255, 90));            // subtle ripple lines
         for (int y = 8; y < h; y += 14) {
             for (int x = (y % 28 == 8 ? 0 : 12); x < w - 12; x += 28) {
                 g.drawLine(x, y, x + 12, y);

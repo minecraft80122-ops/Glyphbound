@@ -51,7 +51,7 @@ public class Card {
             if (allEnemies) text.add("ke SEMUA musuh.");
         }
         if (mark) text.add("Tandai musuh.");
-        if (damage > 0 && owner == Owner.DYAH) text.add("KOMBO x2 bila bertanda");
+        if (damage > 0 && owner == Owner.DYAH) text.add("KOMBO x2 bila ditandai");
         if (block > 0) text.add("Dapat " + block + " Block.");
         if (heal > 0) text.add("Pulih " + heal + " HP.");
         if (draw > 0) text.add("Tarik " + draw + " kartu.");

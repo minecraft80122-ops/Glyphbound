@@ -19,12 +19,10 @@ public class CharacterArt {
     private static HashMap<String, CharacterArt> cache = new HashMap<String, CharacterArt>();
 
     private CharacterArt(String idle, String walk, String attack, String guard, double scale) {
-        // Idle / walk / guard: narrow crop (the body only). Attack: wide crop (arm + book/sword).
-        // Both crops are centred on x=64 so the body doesn't "jump" when the animation changes.
-        idleR = SpriteSheet.load(idle, 128, 36, 50, 56, 78, scale, true);
-        walkR = SpriteSheet.load(walk, 128, 36, 50, 56, 78, scale, true);
-        guardR = SpriteSheet.load(guard, 128, 36, 50, 56, 78, scale, true);
-        attackR = SpriteSheet.load(attack, 128, 12, 50, 104, 78, scale, true);
+        idleR = SpriteSheet.load(idle, 128, 26, 34, 76, 94, scale, true);
+        walkR = SpriteSheet.load(walk, 128, 26, 34, 76, 94, scale, true);
+        guardR = SpriteSheet.load(guard, 128, 26, 34, 76, 94, scale, true);
+        attackR = SpriteSheet.load(attack, 128, 26, 34, 76, 94, scale, true);
         idleL = SpriteSheet.mirrored(idleR);
         walkL = SpriteSheet.mirrored(walkR);
         guardL = SpriteSheet.mirrored(guardR);
@@ -37,9 +35,9 @@ public class CharacterArt {
         CharacterArt art = cache.get(key);
         if (art == null) {                                    // not built yet: build and remember
             if (isRaden) {
-                art = new CharacterArt("raden/Idle.png", "raden/Walk.png", "raden/Attack.png", "raden/Protection.png", scale);
+                art = new CharacterArt("raden/Idle.png", "raden/Walk.png", "raden/Attack.png", "raden/Idle.png", scale);
             } else {
-                art = new CharacterArt("Test_Player_Idle.png", "Test_Player_Walk.png", "testPlayer/Attack.png", "testPlayer/Protection.png", scale);
+                art = new CharacterArt("dyah/Idle.png", "dyah/Walk.png", "dyah/Attack.png", "dyah/Idle.png", scale);
             }
             cache.put(key, art);
         }

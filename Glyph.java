@@ -1,23 +1,25 @@
 import greenfoot.*;
 
-/** Glyph - a floating elemental crystal. Touch it with the hero to collect it. */
+/** Glyph - the floating glyph of a temple (blue / red / purple artwork). Touch it with the hero to collect it. */
 public class Glyph extends Actor {
 
     private Element element;
     private int baseY;            // the height it hovers around
     private int tick = 0;
+    private static final int SIZE = 66;      // width of the glyph picture in pixels
 
     public Glyph(Element element) {
         this.element = element;
         Color c = element.getColor();
-        GreenfootImage g = new GreenfootImage(52, 52);
-        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 70));
-        g.fillOval(0, 0, 51, 51);                                             // soft glow
-        g.setColor(c);
-        g.fillPolygon(new int[]{26, 42, 26, 10}, new int[]{6, 26, 46, 26}, 4); // diamond
-        g.setColor(Color.WHITE);
-        g.drawLine(26, 6, 42, 26); g.drawLine(42, 26, 26, 46);
-        g.drawLine(26, 46, 10, 26); g.drawLine(10, 26, 26, 6);
+        GreenfootImage art = element.glyphImage(SIZE);
+        // A soft glow in the glyph's colour behind the artwork, so it stands out on any floor.
+        int pad = 14;
+        GreenfootImage g = new GreenfootImage(art.getWidth() + pad * 2, art.getHeight() + pad * 2);
+        for (int i = 3; i >= 1; i--) {
+            g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 28));
+            g.fillOval(pad - i * 4, pad - i * 4, art.getWidth() + i * 8, art.getHeight() + i * 8);
+        }
+        g.drawImage(art, pad, pad);
         setImage(g);
     }
 

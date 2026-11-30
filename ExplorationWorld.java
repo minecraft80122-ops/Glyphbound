@@ -16,6 +16,7 @@ public abstract class ExplorationWorld extends World {
     private int nextStage;               // stage to load when the portal is entered
     private boolean glyphCollected = false;
     private Label hudCharacter;          // top-left text showing the active hero
+    private boolean rWasDown = true;     // true at the start: a held R from the last restart must not fire again
 
     public ExplorationWorld(Element area, int nextStage) {
         super(GameState.WIDTH, GameState.HEIGHT, 1);
@@ -28,8 +29,8 @@ public abstract class ExplorationWorld extends World {
         getBackground().fillRect(0, 0, GameState.WIDTH, 36);
 
         // Actors listed first are drawn ON TOP of those listed later.
-        setPaintOrder(FloatingText.class, Label.class, SlashEffect.class, Arrow.class,
-                Explorer.class, Glyph.class, Portal.class, Obstacle.class);
+        setPaintOrder(FloatingText.class, HintPanel.class, TouchControl.class, Label.class, CollisionDebug.class, SlashEffect.class, Arrow.class,
+                Explorer.class, ShapeToken.class, Boat.class, Glyph.class, Portal.class, Obstacle.class);
 
         addObject(new Explorer(), 60, 300);              // the hero starts at the left
 
@@ -37,26 +38,33 @@ public abstract class ExplorationWorld extends World {
         // version runs), but the child's own fields aren't ready yet. So the
         // children below deliberately don't use any fields of their own.
         buildLevel();
+        CollisionDebug.loadTempleOverrides(this);
 
-        addObject(new Label(getAreaTitle(), 22, Color.WHITE), GameState.WIDTH / 2, 18);
-        hudCharacter = new Label("Aktif: RADEN", 18, new Color(255, 120, 120));
-        addObject(hudCharacter, 90, 18);
-        addObject(new Label("Panah/WASD  SPACE aksi  Q ganti  R ulang", 13, Color.WHITE), 655, 18);
+        // Developer overlay: C = show collision boxes, V = edit them (see CollisionDebug).
+        // Only added when GameState.DEV_TOOLS is true, so players never trigger it by accident.
+        if (GameState.DEV_TOOLS) addObject(new CollisionDebug(), GameState.WIDTH / 2, GameState.HEIGHT / 2);
+
+        // Title is shown by HintPanel in each level; keep only active character + controls.
+        hudCharacter = new Label("Aktif: RADEN", 16, new Color(255, 120, 120));
+        addObject(hudCharacter, 70, 50);
+        addObject(new Label("WASD gerak  SPACE aksi  Q ganti  H petunjuk  R ulang", 13, Color.WHITE), 560, 50);
+        TouchHud.addTempleControls(this);                  // on-screen walk pad + buttons (GameState.TOUCH_CONTROLS)
+        addObject(new SettingsButton(), 28, 78);
     }
 
     /** Runs every frame. Press R to restart the level if a crate gets stuck. */
     public void act() {
-        if (Greenfoot.isKeyDown("r")) {
+        Sfx.music(Sfx.MUSIC_CALM);
+        boolean rDown = Controls.isDown("r");
+        if (rDown && !rWasDown) {                              // only on a fresh PRESS, not while held
             // The exploration stage number is always exactly one less than its battle stage.
             Greenfoot.setWorld(GameState.buildStage(nextStage - 1));
         }
+        rWasDown = rDown;
     }
 
     /** Each level fills the world with its own puzzle layout. */
     protected abstract void buildLevel();
-
-    /** Each level gives its own title. */
-    protected abstract String getAreaTitle();
 
     // ---------------------------------------------------------------- HUD & state
     public void setHudCharacter(boolean isRaden) {
@@ -71,9 +79,12 @@ public abstract class ExplorationWorld extends World {
     public void glyphCollected(Element e) {
         glyphCollected = true;
         GameState.addGlyph(e);
+        Sfx.play(Sfx.PICKUP);
+        Sfx.play(Sfx.GLYPH_READY);
         addObject(new FloatingText(e.getDisplayName() + " didapat! Masuki gerbang cahaya", 22, e.getColor()),
                 GameState.WIDTH / 2, 200);
         addObject(new GlyphBlast(e.getColor()), GameState.WIDTH / 2, 300);
+        addObject(new GlyphBlast(Color.WHITE), GameState.WIDTH / 2, 240);
     }
 
     public boolean isGlyphCollected() {
@@ -100,8 +111,8 @@ public abstract class ExplorationWorld extends World {
      * between y=gapTop and y=gapBottom (we build it from a top and a bottom block).
      */
     protected void addWallWithGap(int x, int gapTop, int gapBottom) {
-        int topH = gapTop - Scenery.HORIZON;
-        addWall(x, Scenery.HORIZON + topH / 2, 30, topH);
+        int topH = gapTop - Scenery.DUNGEON_TOP;
+        addWall(x, Scenery.DUNGEON_TOP + topH / 2, 30, topH);
         int bottomH = getHeight() - gapBottom;
         addWall(x, gapBottom + bottomH / 2, 30, bottomH);
     }
@@ -118,9 +129,34 @@ public abstract class ExplorationWorld extends World {
         addObject(new Barricade(30, 140), x, y);          // exactly fills a 140px gap
     }
 
+    /**
+     * An "ARROW SEAL" - a puzzle that ONLY Dyah can solve.
+     *
+     * It builds, at column x: a wall with a 140px doorway, a Gate that fills the doorway, and
+     * (in the narrow corridor just LEFT of the wall) a Target on the back wall behind a strip of
+     * water. Nobody can walk to the Target (water blocks walking), but arrows fly over water,
+     * so Dyah can shoot it from below. Hit it and the Gate opens for good.
+     *
+     * The corridor is 50px wide: it must sit between two walls, exactly 'x - 40' (centre).
+     */
+    protected void addArrowSeal(int x) {
+        addArrowSeal(x, 160, 320, x - 44);
+    }
+
+    protected void addArrowSeal(int x, int gapTop, int gapBottom, int targetX) {
+        addWallWithGap(x, gapTop, gapBottom);
+        Gate gate = addGate(x, (gapTop + gapBottom) / 2, 38, gapBottom - gapTop);
+        addWater(targetX, 128, 48, 32);                      // blocks walking to the target
+        addTarget(targetX, 82, gate);                        // on the back wall, above the water
+    }
+
     /** Creates a gate AND returns it, so a Target can be linked to it. */
     protected Gate addGate(int x, int y) {
-        Gate gate = new Gate(30, 140, Scenery.wallColor(area));
+        return addGate(x, y, 38, 140);
+    }
+
+    protected Gate addGate(int x, int y, int w, int h) {
+        Gate gate = new Gate(w, h, Scenery.wallColor(area));
         addObject(gate, x, y);
         return gate;
     }
