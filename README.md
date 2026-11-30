@@ -18,8 +18,8 @@
 * [Deskripsi](#-deskripsi)
 * [Cara Menjalankan](#-cara-menjalankan)
 * [Kontrol](#-kontrol)
-* [Alur Cerita](#-alur-cerita)
-* [Gameplay](#-gameplay)
+* [Storyline lengkap](GlyphBound_STORYLINE.md)
+* [Gameplay](https://drive.google.com/drive/folders/1X7SoLe9Km3jAt0zKml8Gm-DitqBbhZCG?usp=sharing)
 * [Fitur](#-fitur)
 * [Struktur Kode](#-struktur-kode)
 * [Aset Game](#-aset-game)
@@ -91,6 +91,8 @@ Setelah tiga glif terkumpul, Benteng Portugis terbuka untuk **pertarungan terakh
 
 ## ⚔️ Gameplay
 
+🎬 **Video gameplay:** [Tonton di Google Drive](https://drive.google.com/drive/folders/1X7SoLe9Km3jAt0zKml8Gm-DitqBbhZCG?usp=sharing)
+
 * **Pertarungan:** 3 energi dan 5 kartu per giliran. Musuh menampilkan niat serangannya (`ATK`, `DEF`, `!` untuk serangan berat) sehingga kamu bisa merencanakan blok.
 * **Kartu dua pahlawan:** setiap kartu dimiliki Raden atau Dyah.
 
@@ -141,6 +143,8 @@ Setelah tiga glif terkumpul, Benteng Portugis terbuka untuk **pertarungan terakh
 Catatan perubahan dan alasan desain (keseimbangan glif, teka-teki, fitur tambahan) ada di [CATATAN_PERUBAHAN.md](CATATAN_PERUBAHAN.md).
 
 ## 🎨 Aset Game
+
+📁 **Aset lengkap:** [Folder Google Drive](https://drive.google.com/drive/folders/1Ms_5S1p_4Fi8LghYy8MYt_qQXpUCAQWz?usp=sharing)
 
 * **Visual:** peta (`images/map_*.png` + `images/mask_*.png` untuk tabrakan), karakter & NPC (`images/raden`, `images/dyah`, `images/npc`), musuh (`images/enemies`), intro & ending (`images/intro`, `images/end`). Sprite musuh Portugis dan latar candi digambar lewat kode.
 * **Audio** (folder `sounds/`): 2 musik latar (`bgm_calm.mp3` untuk menu/peta/candi/ending, `bgm_battle.mp3` untuk pertarungan), efek suara (kartu, serangan, luka, perisai, penyembuhan), suara langkah kaki (hanya bunyi saat hero berjalan), dan suara dialog 8-bit (`talk*.wav`, tiap karakter punya nada sendiri). Semua diatur lewat `Sfx.java`; ganti file dengan **nama yang sama** dan game langsung memakainya.
