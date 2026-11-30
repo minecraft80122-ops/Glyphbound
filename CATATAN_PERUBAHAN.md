@@ -125,7 +125,7 @@ Satuan "frame" kira-kira 60 frame = 1 detik, tergantung slider kecepatan Greenfo
 
 ---
 
-## 9. Pembersihan & ending (update terbaru)
+## 8. Pembersihan & ending (update terbaru)
 
 * **Ending bergambar.** `StoryWorld` "TAMAT (demo)" diganti kelas baru `EndingWorld`: 2 gambar penutup (`images/end/end1.jpg`, `end2.jpg`, sebelumnya tidak terpakai) dengan teks cerita, lalu kartu kredit (judul + 3 anggota tim), lalu kembali ke menu. ENTER = halaman berikutnya. Dipanggil dari `GameState.buildStage(STAGE_ENDING)`.
 * **Pesan "needs compiling".** Folder berisi 83 file `.class` lama, termasuk `EndingWorld.class` yatim tanpa source, dan `project.greenfoot` masih menunjuk ke `EndingWorld`. Semua `.class` lama dihapus (Greenfoot membuatnya lagi) dan `EndingWorld.java` sekarang ada. Buka proyek, tekan **Compile All** (Ctrl+K).
