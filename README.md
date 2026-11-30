@@ -144,7 +144,7 @@ Catatan perubahan dan alasan desain (keseimbangan glif, teka-teki, fitur tambaha
 
 ## 🎨 Aset Game
 
-📁 **Aset lengkap:** [Folder Google Drive](https://drive.google.com/drive/folders/1Ms_5S1p_4Fi8LghYy8MYt_qQXpUCAQWz?usp=sharing)
+📁 **Aset lengkap:** [Folder Google Drive]([https://drive.google.com/drive/folders/1Ms_5S1p_4Fi8LghYy8MYt_qQXpUCAQWz?usp=sharing](https://drive.google.com/drive/folders/1nU-5Jvmvj_leCyM_J90xSLrDh6jdpxK1?usp=sharing))
 
 * **Visual:** peta (`images/map_*.png` + `images/mask_*.png` untuk tabrakan), karakter & NPC (`images/raden`, `images/dyah`, `images/npc`), musuh (`images/enemies`), intro & ending (`images/intro`, `images/end`). Sprite musuh Portugis dan latar candi digambar lewat kode.
 * **Audio** (folder `sounds/`): 2 musik latar (`bgm_calm.mp3` untuk menu/peta/candi/ending, `bgm_battle.mp3` untuk pertarungan), efek suara (kartu, serangan, luka, perisai, penyembuhan), suara langkah kaki (hanya bunyi saat hero berjalan), dan suara dialog 8-bit (`talk*.wav`, tiap karakter punya nada sendiri). Semua diatur lewat `Sfx.java`; ganti file dengan **nama yang sama** dan game langsung memakainya.
