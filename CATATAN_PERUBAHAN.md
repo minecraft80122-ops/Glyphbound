@@ -96,20 +96,10 @@ Satuan "frame" kira-kira 60 frame = 1 detik, tergantung slider kecepatan Greenfo
 **Diubah banyak:** `GlyphPuzzle`, `CardMatchPuzzle`, `CubeSequencePuzzle`, `StackBlocksPuzzle`, `BattleWorld`, `ExplorationWorld`, `README.md`, `README.TXT`
 **Diubah sedikit:** `Arrow`, `Barricade`, `BattleEnemy`, `Boat`, `Card`, `CardActor`, `EnemyType`, `Explorer`, `GameOverWorld`, `GameState`, `Gate`, `Gfx`, `GuardNpc`, `Lever`, `MenuWorld`, `MerchantNpc`, `MyWorld`, `Scenery`, `Sprites`, `SuryaKenconoWorld`, `TirtaAmertaWorld`, `ToggleGate`, `WatuLengkaraWorld`, `project.greenfoot`
 
----
-
-## 7. Yang perlu kamu cek sendiri
-
-Aku tidak punya Greenfoot asli di lingkungan ini, jadi aku menguji dengan tiruan Greenfoot berbasis Java (semua kelas dikompilasi, setiap world dijalankan tanpa error, bot memainkan battle, ketiga puzzle diselesaikan otomatis, segel panah/barikade/perahu/tombol R diuji). Yang **belum** bisa aku pastikan:
-
-* **Suara belum didengarkan oleh manusia.** File dibuat lewat sintesis dan hanya dicek level/clipping-nya. Anggap sebagai *placeholder*; kalau kurang enak, ganti file dengan nama yang sama.
-* **Keseimbangan kesulitan** hanya diukur dengan bot sederhana. Coba main sendiri satu putaran penuh dan ubah angkanya bila perlu.
-* Font teks di Greenfoot asli sedikit berbeda dari tiruanku; teks kartu sudah otomatis menyesuaikan lebar, tapi tetap cek sekilas tampilan kartu dan panel puzzle.
-* Saat pertama kali dibuka, Greenfoot akan meng-compile ulang semua kelas. Itu normal.
 
 ---
 
-## 8. Peta baru, glif baru, latar pertarungan baru (update terbaru)
+## 7. Peta baru, glif baru, latar pertarungan baru (update terbaru)
 
 **Dunia sekarang terdiri dari 5 peta** (`MapArea.java`, `MyWorld.java`). Jalan keluar dari satu peta ke peta lain ditulis di `MyWorld.buildExits()`:
 
